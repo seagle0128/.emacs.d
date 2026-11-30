@@ -53,13 +53,14 @@ agent/
 anaconda-mode/
 auto-save-list/
 easysession/
-ebox-emoji/
+ebox*/
 eca/
 eclipse.jdt.ls/
 eln-cache/
 elpa*/
 emojis/
 eshell/
+etaf*/
 flycheck_*.el*
 games/
 ido.*
