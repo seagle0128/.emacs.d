@@ -172,9 +172,8 @@
 ;; A Simple and cool pomodoro timer
 (use-package pomidor
   :bind ("s-<f12>" . pomidor)
+  :custom (alert-default-style 'mode-line)
   :init
-  (setq alert-default-style 'mode-line)
-
   (when sys/macp
     (setq pomidor-play-sound-file
           (lambda (file)
@@ -190,9 +189,10 @@
 (use-package atomic-chrome
   :hook ((emacs-startup . atomic-chrome-start-server)
          (atomic-chrome-edit-mode . delete-other-windows))
-  :init (setq atomic-chrome-buffer-frame-width 100
-              atomic-chrome-buffer-frame-height 30
-              atomic-chrome-buffer-open-style 'frame)
+  :custom
+  (atomic-chrome-buffer-frame-width 100)
+  (atomic-chrome-buffer-frame-height 30)
+  (atomic-chrome-buffer-open-style 'frame)
   :config
   (when (fboundp 'gfm-mode)
     (setq atomic-chrome-url-major-mode-alist
@@ -202,49 +202,49 @@
 ;; Process
 (use-package proced
   :ensure nil
-  :init
-  (setq-default proced-format 'verbose)
-  (setq proced-auto-update-flag t
-        proced-auto-update-interval 3
-        proced-enable-color-flag t))
+  :custom
+  (proced-format 'medium)
+  (proced-auto-update-flag t)
+  (proced-auto-update-interval 3)
+  (proced-enable-color-flag t))
 
 ;; Search
 (use-package webjump
   :ensure nil
   :bind ("C-c /" . webjump)
-  :init (setq webjump-sites
-              '(;; Emacs
-                ("Emacs Home Page" .
-                 "www.gnu.org/software/emacs/emacs.html")
-                ("Xah Emacs Site" . "ergoemacs.org/index.html")
-                ("(or emacs irrelevant)" . "oremacs.com")
-                ("Mastering Emacs" .
-                 "https://www.masteringemacs.org/")
+  :custom (webjump-sites
+           '(;; Emacs
+             ("Emacs Home Page" .
+              "www.gnu.org/software/emacs/emacs.html")
+             ("Xah Emacs Site" . "ergoemacs.org/index.html")
+             ("(or emacs irrelevant)" . "oremacs.com")
+             ("Mastering Emacs" .
+              "https://www.masteringemacs.org/")
 
-                ;; Search engines.
-                ("DuckDuckGo" .
-                 [simple-query "duckduckgo.com"
-                               "duckduckgo.com/?q=" ""])
-                ("Google" .
-                 [simple-query "www.google.com"
-                               "www.google.com/search?q=" ""])
-                ("Bing" .
-                 [simple-query "www.bing.com"
-                               "www.bing.com/search?q=" ""])
+             ;; Search engines.
+             ("DuckDuckGo" .
+              [simple-query "duckduckgo.com"
+                            "duckduckgo.com/?q=" ""])
+             ("Google" .
+              [simple-query "www.google.com"
+                            "www.google.com/search?q=" ""])
+             ("Bing" .
+              [simple-query "www.bing.com"
+                            "www.bing.com/search?q=" ""])
 
-                ("Baidu" .
-                 [simple-query "www.baidu.com"
-                               "www.baidu.com/s?wd=" ""])
-                ("Wikipedia" .
-                 [simple-query "wikipedia.org" "wikipedia.org/wiki/" ""]))))
+             ("Baidu" .
+              [simple-query "www.baidu.com"
+                            "www.baidu.com/s?wd=" ""])
+             ("Wikipedia" .
+              [simple-query "wikipedia.org" "wikipedia.org/wiki/" ""]))))
 
 ;; IRC
 (use-package erc
   :ensure nil
-  :defines erc-interpret-mirc-color erc-autojoin-channels-alist
-  :init (setq erc-interpret-mirc-color t
-              erc-lurker-hide-list '("JOIN" "PART" "QUIT")
-              erc-autojoin-channels-alist '(("freenode.net" "#emacs"))))
+  :custom
+  (erc-interpret-mirc-color t)
+  (erc-lurker-hide-list '("JOIN" "PART" "QUIT"))
+  (erc-autojoin-channels-alist '(("freenode.net" "#emacs"))))
 
 ;; text mode directory tree
 (use-package ztree
@@ -279,12 +279,13 @@
      ("g" ztree-refresh-buffer "refresh" :exit t)
      ("x" ztree-toggle-expand-subtree "expand/collapse" :exit t)
      ("<backspace>" ztree-move-up-in-tree "go to parent" :exit t))))
+  :custom
+  (ztree-draw-unicode-lines t)
+  (ztree-show-number-of-children t)
   :bind (:map ztreediff-mode-map
-         ("C-<f5>" . ztree-hydra/body))
-  :init (setq ztree-draw-unicode-lines t
-              ztree-show-number-of-children t))
+         ("C-<f5>" . ztree-hydra/body)))
 
-;; Misc
+;; Show pretty information about current file
 (use-package file-info
   :bind ("C-c c i" . file-info-show)
   :config
@@ -298,6 +299,7 @@
         (apply fn args)))
     (advice-add 'file-info-show :around #'my/file-info-show)))
 
+;; Reveal current file/directory in folder
 (use-package reveal-in-folder
   :bind ("C-c C-r" . reveal-in-folder))
 
