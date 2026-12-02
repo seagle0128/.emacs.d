@@ -184,7 +184,7 @@
 ;; Nice writing
 (use-package olivetti
   :bind ("<f7>" . olivetti-mode)
-  :init (setq olivetti-body-width 0.62))
+  :custom (olivetti-body-width 0.8))
 
 ;; Edit text for browsers with GhostText or AtomicChrome extension
 (use-package atomic-chrome
