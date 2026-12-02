@@ -67,6 +67,8 @@
      ("r" elfeed-search-untag-all-unread "mark read")
      ("RET" elfeed-search-show-entry "show"))))
   :bind (("C-x j" . elfeed)
+         :map elfeed-show-mode-map
+         ("r" . centaur-read-mode)
          :map elfeed-search-mode-map
          ("h" . elfeed-hydra/body)
          ("?" . elfeed-hydra/body))
