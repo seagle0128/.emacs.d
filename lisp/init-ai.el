@@ -138,7 +138,13 @@
 
         (bind-keys :map magit-mode-map
           ("C-c C-g" . centaur-generate-commit)
-          ("C-c C-r" . centaur-review-commit))))))
+          ("C-c C-r" . centaur-review-commit)))))
+
+  (use-package agent-shell-consult
+    :after agent-shell
+    :bind (("C-c q b" . agent-shell-consult)
+           (:map agent-shell-mode-map
+            ("C-z b" . agent-shell-consult)))))
 
 (provide 'init-ai)
 
