@@ -122,7 +122,9 @@
     (progn
       (use-package julia-ts-mode)
       (use-package mermaid-ts-mode
-        :mode ("\\.mmd\\'"))
+        :mode ("\\.mmd\\'")
+        :init (add-to-list 'treesit-language-source-alist
+                           '(mermaid "https://github.com/monaqa/tree-sitter-mermaid")))
       (use-package scala-ts-mode)
       (use-package swift-ts-mode
         :mode ("\\.swift\\'"))
