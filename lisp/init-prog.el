@@ -106,7 +106,6 @@
 ;; ---------------------------------------------------------------------------
 ;; Miscellaneous Programming Modes
 ;; ---------------------------------------------------------------------------
-(use-package cask-mode)
 (use-package cmake-mode)
 (use-package csv-mode)
 (use-package cue-sheet-mode)
