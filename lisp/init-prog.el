@@ -53,7 +53,7 @@
       ;; Built into Emacs 31+
       (use-package treesit
         :ensure nil
-        :custom (treesit-enabled-modes '(not rust-mode)))
+        :custom (treesit-enabled-modes t))
     ;; Automatic Tree-sitter grammar management
     (use-package treesit-auto
       :defines treesit-auto-langs
@@ -129,8 +129,7 @@
       (use-package scala-ts-mode)
       (use-package swift-ts-mode
         :mode ("\\.swift\\'"))
-      (use-package yaml-ts-mode
-        :mode ("\\.ya?ml\\'")))
+      (use-package yaml-ts-mode))
   (progn
     (use-package julia-mode)
     (use-package mermaid-mode)
