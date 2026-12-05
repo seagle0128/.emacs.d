@@ -319,8 +319,9 @@ FACE defaults to inheriting from default and highlight."
 ;; Pulse highlight on selection
 (use-package pulsar
   :custom-face
-  (pulsar-generic ((t :inherit region :extend t)))
-  :custom (pulsar-delay pulse-delay)
+  :custom
+  (pulsar-delay pulse-delay)
+  (pulsar-face 'next-error)
   :hook (emacs-startup . pulsar-global-mode))
 
 ;; Pulse modified region
