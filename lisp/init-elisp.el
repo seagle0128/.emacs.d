@@ -232,20 +232,53 @@ Lisp function does not specify a special indentation."
          ("C-c C-d"                 . helpful-at-point)
          :map helpful-mode-map
          ("C-x K"                   . helpful-kill-buffers)
-         ("r"                       . remove-hook-at-point))
+         ("r"                       . remove-hook-at-point)
+         ("b"                       . helpful-previous-helpful-buffer)
+         ("f"                       . helpful-next-helpful-buffer))
   :hook (helpful-mode . cursor-sensor-mode)
-  :init (with-eval-after-load 'apropos
-          ;; patch apropos buttons to call helpful instead of help
-          (dolist (fun-bt '(apropos-function apropos-macro apropos-command))
-            (button-type-put
-             fun-bt 'action
-             (lambda (button)
-               (helpful-callable (button-get button 'apropos-symbol)))))
-          (dolist (var-bt '(apropos-variable apropos-user-option))
-            (button-type-put
-             var-bt 'action
-             (lambda (button)
-               (helpful-variable (button-get button 'apropos-symbol)))))))
+  :init
+  (with-no-warnings
+    (defun helpful-previous-helpful-buffer ()
+      "Switch to previous helpful buffer."
+      (interactive)
+      (let ((bufname (buffer-name)))
+        (previous-buffer)
+        (while (and (not (eq major-mode 'helpful-mode))
+                    (not (string= (buffer-name) bufname)))
+          (previous-buffer))))
+
+    (defun helpful-next-helpful-buffer ()
+      "Switch to next helpful buffer."
+      (interactive)
+      (let ((bufname (buffer-name)))
+        (next-buffer)
+        (while (and (not (eq major-mode 'helpful-mode))
+                    (not (string= (buffer-name) bufname)))
+          (next-buffer))))
+
+    (defun my/helpful-update (fn)
+      "Insert back/forward buttons."
+      (funcall fn)
+      (let ((inhibit-read-only t))
+        (goto-char (point-min))
+        (insert-text-button "Back" 'action #'helpful-previous-helpful-buffer)
+        (insert " / ")
+        (insert-text-button "Forward" 'action #'helpful-next-helpful-buffer)
+        (insert "\n\n")))
+    (advice-add #'helpful-update :around #'my/helpful-update))
+
+  (with-eval-after-load 'apropos
+    ;; patch apropos buttons to call helpful instead of help
+    (dolist (fun-bt '(apropos-function apropos-macro apropos-command))
+      (button-type-put
+       fun-bt 'action
+       (lambda (button)
+         (helpful-callable (button-get button 'apropos-symbol)))))
+    (dolist (var-bt '(apropos-variable apropos-user-option))
+      (button-type-put
+       var-bt 'action
+       (lambda (button)
+         (helpful-variable (button-get button 'apropos-symbol)))))))
 
 (provide 'init-elisp)
 
