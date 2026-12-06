@@ -142,12 +142,27 @@ Lisp function does not specify a special indentation."
   (with-no-warnings
     ;; Add remove buttons for advices
     (defun function-advices (function)
-      "Return FUNCTION's advices."
-      (let ((flist (indirect-function function)) advices)
+      "Return FUNCTION's advices in the order they appear in its docstring."
+      (let* ((flist (if (symbolp function)
+                        ;; `advice--symbol-function' also returns pending
+                        ;; advices of autoloaded functions and strips the
+                        ;; `macro' wrapper.
+                        (advice--symbol-function function)
+                      (let ((f (indirect-function function)))
+                        (if (eq 'macro (car-safe f)) (cdr f) f))))
+             ;; Emacs 29+ lists `:override' advices first, see
+             ;; `advice--make-docstring'.  Call it indirectly because
+             ;; `advice--how' doesn't exist on Emacs 28.
+             (how-fn (and (fboundp 'advice--how)
+                          (symbol-function 'advice--how)))
+             advices overrides)
         (while (advice--p flist)
-          (setq advices `(,@advices ,(advice--car flist)))
+          (let ((advice (advice--car flist)))
+            (if (and how-fn (eq (funcall how-fn flist) :override))
+                (push advice overrides)
+              (push advice advices)))
           (setq flist (advice--cdr flist)))
-        advices))
+        (append (nreverse overrides) (nreverse advices))))
 
     (defun help--update ()
       "Update the help buffer."
@@ -156,7 +171,7 @@ Lisp function does not specify a special indentation."
         (revert-buffer nil t)))
 
     (defun add-remove-advice-button (advice function)
-      (when (and (functionp advice) (functionp function))
+      (when (and (functionp advice) (symbolp function))
         (let ((inhibit-read-only t)
               (msg (format "Remove advice `%s'" advice)))
           (insert "\t")
@@ -178,10 +193,12 @@ Lisp function does not specify a special indentation."
         (save-excursion
           (goto-char (point-min))
           (let ((ad-list (function-advices function)))
-            (while (re-search-forward "^\\(?:This function has \\)?:[-a-z]+ advice: \\(.+\\)$" nil t)
-              (let ((advice (car ad-list)))
-                (add-remove-advice-button advice function)
-                (setq ad-list (delq advice ad-list))))))))
+            (while (re-search-forward
+                    "^\\(?:This \\(?:function\\|macro\\) has \\)?:[-a-z]+ advice: \\(.*\\)$"
+                    nil t)
+              ;; `function-advices' returns the advices in the same order as
+              ;; the docstring, so consume them one by one.
+              (add-remove-advice-button (pop ad-list) function))))))
 
     (define-advice describe-function-1 (:after (function) advice-remove-button)
       (add-button-to-remove-advice (help-buffer) function))
@@ -191,33 +208,149 @@ Lisp function does not specify a special indentation."
           (add-button-to-remove-advice (current-buffer) helpful--sym))))
 
     ;; Remove hooks
+    (defun my/help--variable-buffer (variable)
+      "Return the buffer whose value VARIABLE's help page describes."
+      (pcase help-xref-stack-item
+        (`(describe-variable ,var ,buffer)
+         (and (eq var variable) (buffer-live-p buffer) buffer))))
+
+    (defun my/help--list-start (point)
+      "Return the start of the outermost list containing POINT."
+      (save-excursion
+        (goto-char point)
+        ;; Point may be inside a string; walk up from the string start.
+        (let ((string-start (nth 8 (syntax-ppss))))
+          (when string-start (goto-char string-start)))
+        (let (start)
+          (condition-case nil
+              (while t
+                (backward-up-list)
+                (setq start (point)))
+            (scan-error nil))
+          start)))
+
+    (defun my/help--printed-object-end (beg)
+      "Return the end of the Lisp object printed at BEG."
+      (save-excursion
+        (goto-char beg)
+        (if (looking-at "#<")
+            ;; `#<subr ...>' and `#<bytecode ...>' are not readable Lisp.
+            (if (search-forward ">" nil t) (point) (point-max))
+          (let ((end (scan-sexps (point) 1)))
+            ;; Two-char prefixes like `#f', `#[' and `#^[' are scanned as
+            ;; their own object; include the following list or vector.
+            (goto-char end)
+            (while (looking-at "[({[]")
+              (setq end (scan-sexps (point) 1))
+              (goto-char end))
+            end))))
+
+    (defun my/help--normalize-whitespace (string)
+      "Collapse whitespace runs in STRING."
+      (let ((string (replace-regexp-in-string "\\\\[nrt]" " " string)))
+        (replace-regexp-in-string
+         "[ \t\n]+" " "
+         (replace-regexp-in-string "\\`[ \t\n]+\\|[ \t\n]+\\'" "" string))))
+
+    (defun my/help--help-mode-rep (object)
+      "Return OBJECT printed like `help-fns' prints variable values."
+      (let ((print-quoted t)
+            (print-circle t))
+        (let ((rep (cl-prin1-to-string object)))
+          (condition-case nil
+              (with-temp-buffer
+                (insert rep)
+                (lisp-data-mode)
+                (pp-buffer)
+                (buffer-string))
+            (error rep)))))
+
+    (defun my/help--helpful-rep (object)
+      "Return OBJECT printed like helpful prints hook values."
+      (condition-case nil
+          (pp-to-string object)
+        (error (prin1-to-string object))))
+
+    (defun my/help--printed-like-p (object text)
+      "Return non-nil if OBJECT prints like TEXT, ignoring whitespace."
+      (let ((text (my/help--normalize-whitespace text)))
+        (or (string= text (my/help--normalize-whitespace
+                           (my/help--help-mode-rep object)))
+            (string= text (my/help--normalize-whitespace
+                           (my/help--helpful-rep object))))))
+
+    (defun my/help--hook-function-at (start point value)
+      "Return the element of VALUE printed at POINT in the list at START."
+      (when (consp value)
+        (condition-case nil
+            (save-excursion
+              (let ((end (1- (scan-sexps start 1)))
+                    (index 0)
+                    found)
+                (goto-char (1+ start))
+                (while (< (point) end)
+                  (skip-chars-forward " \t\n" end)
+                  (if (>= (point) end)
+                      (goto-char end)
+                    (let* ((item-start (point))
+                           (item-end (my/help--printed-object-end item-start))
+                           (item (and (<= item-start point)
+                                      (<= point item-end)
+                                      (buffer-substring-no-properties
+                                       item-start item-end))))
+                      (when (and item
+                                 (my/help--printed-like-p (nth index value) item))
+                        (setq found (nth index value)))
+                      (setq index (1+ index))
+                      (goto-char (max item-end (1+ item-start))))))
+                ;; Accept only if the printed list matches VALUE element-wise.
+                (when (and (= index (length value)) found)
+                  found)))
+          (scan-error nil))))
+
     (defun remove-hook-at-point ()
-      "Remove the hook at the point in the *Help* buffer."
+      "Remove the hook function at point from the hook in the *Help* buffer."
       (interactive)
       (unless (memq major-mode '(help-mode helpful-mode))
         (error "Only for help-mode or helpful-mode"))
 
-      (let ((orig-point (point)))
-        (save-excursion
-          (when-let*
-              ((hook (progn (goto-char (point-min)) (symbol-at-point)))
-               (func (when (and
-                            (or (re-search-forward (format "^Value:?[\s|\n]") nil t)
-                                (goto-char orig-point))
-                            (thing-at-point 'sexp))
-                       (thing-at-point--end-of-sexp)
-                       (backward-char 1)
-                       (catch 'break
-                         (while t
-                           (condition-case _err
-                               (backward-sexp)
-                             (scan-error (throw 'break nil)))
-                           (let ((bounds (bounds-of-thing-at-point 'sexp)))
-                             (when (<= (car bounds) orig-point (cdr bounds))
-                               (throw 'break (thing-at-point 'sexp)))))))))
-            (when (yes-or-no-p (format "Remove %s from %s? " func hook))
-              (remove-hook hook (intern func))
-              (help--update))))))))
+      (let* ((position (point))
+             (hook (if (eq major-mode 'helpful-mode)
+                       (and (boundp 'helpful--sym) helpful--sym)
+                     (pcase help-xref-stack-item
+                       (`(describe-variable ,var ,_) var))))
+             (start (and hook (my/help--list-start position))))
+        (unless (and hook start)
+          (user-error "No hook function at point"))
+        (when (save-excursion
+                (goto-char start)
+                (re-search-backward (if (eq major-mode 'helpful-mode)
+                                        "^Original Value$"
+                                      "^Original value was")
+                                    nil t))
+          (user-error "Cannot remove a function from the original value"))
+        (let* ((origin (if (eq major-mode 'helpful-mode)
+                           (and (boundp 'helpful--associated-buffer)
+                                helpful--associated-buffer)
+                         (my/help--variable-buffer hook)))
+               (local (and origin
+                           (local-variable-p hook origin)
+                           (not (and (eq major-mode 'help-mode)
+                                     (save-excursion
+                                       (goto-char start)
+                                       (re-search-backward
+                                        "global value is " nil t))))))
+               (value (cond (local (buffer-local-value hook origin))
+                            ((default-boundp hook) (default-value hook))))
+               (func (my/help--hook-function-at start position value)))
+          (unless func
+            (user-error "No hook function at point"))
+          (when (yes-or-no-p (format "Remove %s from %s? " func hook))
+            (if local
+                (with-current-buffer origin
+                  (remove-hook hook func t))
+              (remove-hook hook func))
+            (help--update)))))))
 
 ;; A better *Help* buffer
 (use-package helpful
