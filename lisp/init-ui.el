@@ -299,7 +299,9 @@
   ;; On macOS, use "brew install font-symbols-only-nerd-font"
   (when (and (display-graphic-p)
              (not (font-available-p nerd-icons-font-family)))
-    (nerd-icons-install-fonts t)))
+    (if sys/win32p
+        (message "Please run `nerd-icons-install-fonts' to download and install fonts manually!")
+      (nerd-icons-install-fonts t))))
 
 ;; Show line numbers
 (use-package display-line-numbers
