@@ -169,17 +169,6 @@
   :hook (emacs-startup . rg-enable-default-bindings)
   :config (add-to-list 'rg-custom-type-aliases '("tmpl" . "*.tmpl")))
 
-;; A Simple and cool pomodoro timer
-(use-package pomidor
-  :bind ("s-<f12>" . pomidor)
-  :custom (alert-default-style 'mode-line)
-  :init
-  (when sys/macp
-    (setq pomidor-play-sound-file
-          (lambda (file)
-            (when (executable-find "afplay")
-              (start-process "pomidor-play-sound" nil "afplay" file))))))
-
 ;; Nice writing
 (use-package olivetti
   :bind ("<f7>" . olivetti-mode)
