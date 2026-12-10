@@ -149,6 +149,7 @@ mermaid.initialize({
   :commands grip-mode
   :init
   (with-eval-after-load 'markdown-mode
+    (bind-key "C-c C-g" #'grip-mode markdown-mode-map)
     (bind-key "C-g" #'grip-mode markdown-mode-command-map))
   (with-eval-after-load 'markdown-ts-mode
     (bind-key "C-c C-g" #'grip-mode markdown-ts-mode-map))
