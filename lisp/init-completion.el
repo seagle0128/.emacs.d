@@ -48,9 +48,14 @@
     :autoload pinyinlib-build-regexp-string
     :init
     (defun orderless-regexp-pinyin (component)
-      "Match COMPONENT as a pinyin regex."
-      (orderless-regexp (pinyinlib-build-regexp-string component)))
-    (add-to-list 'orderless-matching-styles 'orderless-regexp-pinyin))
+      "Match COMPONENT as a pinyin regex.
+Limit to short alphabetic inputs to avoid oversized regexps."
+      (and (<= (length component) 6)
+           (string-match-p "\\`[a-zA-Z]+\\'" component)
+           (condition-case nil
+               (orderless-regexp (pinyinlib-build-regexp-string component))
+             (invalid-regexp nil))))
+    (add-to-list 'orderless-matching-styles 'orderless-regexp-pinyin t))
 
   ;; VERTical Interactive COmpletion
   (use-package vertico
