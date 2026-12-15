@@ -556,14 +556,12 @@ Return the fastest package archive."
     ('auto
      ;; Time-switching themes
      (use-package circadian
-       :ensure t
        :commands circadian-setup circadian-activate-latest-theme
        :custom (circadian-themes centaur-auto-themes)
        :init (circadian-setup)))
     ('system
      ;; System-appearance themes
      (use-package auto-dark
-       :ensure t
        :commands auto-dark-mode
        :init
        (setq auto-dark-themes `((,(alist-get 'dark centaur-system-themes))
