@@ -111,7 +111,6 @@
   :custom
   (doom-modeline-icon centaur-icon)
   (doom-modeline-minor-modes t)
-  (doom-modeline-hud t)
   (doom-modeline-project-name nil)
   :hook after-init
   :bind (:map doom-modeline-mode-map
