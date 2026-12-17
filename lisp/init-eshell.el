@@ -108,9 +108,9 @@
   (use-package eshell-prompt-extras
     :after esh-opt
     :defines eshell-highlight-prompt
-    :autoload (epe-theme-lambda epe-theme-dakrone epe-theme-pipeline)
+    :autoload epe-theme-pipeline
     :init (setq eshell-highlight-prompt nil
-                eshell-prompt-function #'epe-theme-lambda)))
+                eshell-prompt-function #'epe-theme-pipeline)))
 
 (provide 'init-eshell)
 

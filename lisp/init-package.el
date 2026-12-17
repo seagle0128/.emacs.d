@@ -124,7 +124,7 @@
 ;; Update packages
 (unless (fboundp 'package-upgrade-all)
   (use-package auto-package-update
-    :autoload auto-package-update-now
+    :commands auto-package-update-now
     :custom
     (auto-package-update-delete-old-versions t)
     (auto-package-update-hide-results t)
