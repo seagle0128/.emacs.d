@@ -33,6 +33,14 @@
 (eval-when-compile
   (require 'init-const))
 
+;; Directory status display under VC
+(use-package vc-dir
+  :ensure nil
+  :custom
+  (vc-auto-revert-mode t)
+  (vc-allow-rewriting-published-history t)
+  (vc-dir-auto-hide-up-to-date 'revert))
+
 ;; Magit
 ;; See `magit-define-global-key-bindings'
 (use-package magit

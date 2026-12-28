@@ -233,7 +233,8 @@
   :custom
   (erc-interpret-mirc-color t)
   (erc-lurker-hide-list '("JOIN" "PART" "QUIT"))
-  (erc-autojoin-channels-alist '(("freenode.net" "#emacs"))))
+  (erc-autojoin-channels-alist '(("freenode.net" "#emacs")))
+  (erc-log-insert-log-on-open 'erc-log-new-target-buffer-p))
 
 ;; text mode directory tree
 (use-package ztree
@@ -291,6 +292,14 @@
 ;; Reveal current file/directory in folder
 (use-package reveal-in-folder
   :bind ("C-c C-r" . reveal-in-folder))
+
+;; idle display hacks
+(use-package zone
+  :ensure nil
+  :bind ("C-<f9>" . zone)
+  :custom
+  (zone-all-frames t)
+  (zone-all-windows-in-frame t))
 
 (provide 'init-utils)
 

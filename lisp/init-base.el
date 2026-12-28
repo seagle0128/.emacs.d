@@ -136,15 +136,17 @@
   (add-to-list 'recentf-filename-handlers #'abbreviate-file-name))
 
 (use-package savehist
+  :ensure nil
   :hook (after-init . savehist-mode)
-  :init (setq enable-recursive-minibuffers t ; Allow commands in minibuffers
-              history-length 1000
-              savehist-additional-variables '(mark-ring
-                                              global-mark-ring
-                                              search-ring
-                                              regexp-search-ring
-                                              extended-command-history)
-              savehist-autosave-interval 300))
+  :custom
+  (enable-recursive-minibuffers t) ; Allow commands in minibuffers
+  (history-length 1000)
+  (savehist-autosave-interval 300)
+  (savehist-additional-variables '(mark-ring
+                                   global-mark-ring
+                                   search-ring
+                                   regexp-search-ring
+                                   extended-command-history)))
 
 ;; Misc.
 (use-package simple
@@ -152,14 +154,17 @@
   :hook ((after-init . size-indication-mode)
          (text-mode . visual-line-mode)
          ((prog-mode markdown-mode markdown-ts-mode conf-mode) . enable-trailing-whitespace))
-  :init
-  (setq column-number-mode t
-        line-number-mode t
-        kill-whole-line t               ; Kill line including '\n'
-        line-move-visual nil
-        track-eol t                     ; Keep cursor at end of lines. Require line-move-visual is nil.
-        set-mark-command-repeat-pop t)  ; Repeating C-SPC after popping mark pops it again
+  :custom
+  (column-number-mode t)
+  (line-number-mode t)
+  (kill-whole-line t)               ; Kill line including '\n'
+  (line-move-visual nil)
+  (track-eol t)                     ; Keep cursor at end of lines. Require line-move-visual is nil.
+  (set-mark-command-repeat-pop t)  ; Repeating C-SPC after popping mark pops it again
 
+  (kill-region-dwim 'emacs-word)
+  (view-lossage-auto-refresh t)
+  :init
   ;; Visualize TAB, (HARD) SPACE, NEWLINE
   (setq-default show-trailing-whitespace nil) ; Don't show trailing whitespace by default
   (defun enable-trailing-whitespace ()

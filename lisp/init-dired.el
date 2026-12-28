@@ -38,12 +38,14 @@
   :ensure nil
   :bind (:map dired-mode-map
          ("C-c C-p" . wdired-change-to-wdired-mode))
-  :config
+  :custom
   ;; Guess a default target directory
-  (setq dired-dwim-target t)
-
+  (dired-dwim-target t)
   ;; Show directory first
-  (setq dired-listing-switches "-alh --group-directories-first")
+  (dired-listing-switches "-alh --group-directories-first")
+  ;; For `dired-hide-details-mode'
+  (dired-hide-details-hide-absolute-location t)
+  :config
 
   (when (or sys/macp sys/unixp)
     (if (executable-find "gls")
