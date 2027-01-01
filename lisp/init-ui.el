@@ -283,12 +283,12 @@
       :ensure nil
       :hook ((eshell-mode
               ghostel-mode shell-mode term-mode
-              embark-collect-mode pdf-annot-list-mode)))
+              embark-collect-mode)))
   ;; Fall back to the hide-mode-line package
   (use-package hide-mode-line
     :hook ((eshell-mode
             ghostel-mode shell-mode term-mode
-            embark-collect-mode pdf-annot-list-mode))))
+            embark-collect-mode))))
 
 ;; Hide minor-modes lighters
 (if (boundp 'mode-line-collapse-minor-modes)
